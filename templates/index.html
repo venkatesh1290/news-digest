@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News Digest Agent — Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #F0F4F8; color: #333; }
+ 
+    .header {
+      background: linear-gradient(135deg, #0D1B2A 0%, #1A3A5C 100%);
+      padding: 18px 32px; display: flex;
+      align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .header-icon {
+      width: 48px; height: 48px; background: #1565C0;
+      border-radius: 12px; display: flex;
+      align-items: center; justify-content: center; font-size: 24px;
+    }
+    .header-title { color: #fff; font-size: 22px; font-weight: 800; }
+    .header-sub { color: #78909C; font-size: 13px; margin-top: 2px; }
+    .status-badge {
+      background: #1B5E20; color: #A5D6A7;
+      padding: 6px 16px; border-radius: 20px;
+      font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .status-dot {
+      width: 8px; height: 8px; background: #4CAF50;
+      border-radius: 50%; animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+ 
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+ 
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4,1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #fff; border-radius: 12px; padding: 20px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+      border-top: 4px solid #1565C0;
+    }
+    .stat-label { font-size: 11px; color: #9E9E9E; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-value { font-size: 32px; font-weight: 800; color: #0D1B2A; margin-top: 6px; }
+    .stat-sub   { font-size: 11px; color: #4CAF50; margin-top: 4px; font-weight: 600; }
+ 
+    .main-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+ 
+    .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,0.07); overflow: hidden; margin-bottom: 20px; }
+    .card-header { background: #0D1B2A; padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
+    .card-title  { color: #fff; font-size: 14px; font-weight: 700; }
+    .card-body   { padding: 20px; }
+ 
+    .btn-run {
+      width: 100%;
+      background: linear-gradient(135deg, #1565C0, #0D47A1);
+      color: #fff; border: none; border-radius: 10px;
+      padding: 16px; font-size: 16px; font-weight: 700;
+      cursor: pointer; margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(21,101,192,0.4);
+      transition: all 0.2s;
+    }
+    .btn-run:hover   { transform: translateY(-1px); }
+    .btn-run:disabled { background: #9E9E9E; cursor: not-allowed; transform: none; box-shadow: none; }
+ 
+    .date-row   { display: flex; gap: 8px; margin-bottom: 12px; }
+    .date-input {
+      flex: 1; border: 2px solid #E0E0E0; border-radius: 8px;
+      padding: 10px 12px; font-size: 14px; outline: none;
+    }
+    .btn-fetch {
+      background: #1565C0; color: #fff; border: none;
+      border-radius: 8px; padding: 10px 16px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+ 
+    .log-box {
+      background: #0D1B2A; border-radius: 8px; padding: 14px;
+      font-family: 'Courier New', monospace; font-size: 11px;
+      height: 200px; overflow-y: auto; margin-top: 6px;
+    }
+ 
+    .digest-item {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid #F0F0F0;
+    }
+    .digest-item:last-child { border-bottom: none; }
+    .digest-date { font-size: 14px; font-weight: 700; color: #0D1B2A; }
+    .digest-meta { font-size: 11px; color: #9E9E9E; margin-top: 2px; }
+    .btn-open {
+      background: #E3F2FD; color: #1565C0; border: none;
+      border-radius: 6px; padding: 6px 14px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .badge-today {
+      background: #E8F5E9; color: #2E7D32;
+      font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 10px; margin-left: 8px;
+    }
+ 
+    .feed-cat-label {
+      font-size: 12px; font-weight: 800; color: #1565C0;
+      text-transform: uppercase; letter-spacing: 1px;
+      margin-bottom: 8px; margin-top: 14px;
+    }
+    .feed-url {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 10px; background: #F8F9FA;
+      border-radius: 6px; margin-bottom: 4px;
+      font-size: 11px; color: #555;
+    }
+    .feed-dot { width: 6px; height: 6px; background: #4CAF50; border-radius: 50%; flex-shrink: 0; }
+ 
+    .section-label {
+      font-size: 15px; font-weight: 800; color: #1565C0;
+      padding: 10px 0 8px; border-bottom: 2px solid #1565C0;
+      margin-bottom: 14px; margin-top: 8px;
+    }
+    .article-card {
+      padding: 14px; background: #fff; border-radius: 8px;
+      border-left: 4px solid #1565C0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 12px;
+    }
+    .article-title   { font-size: 14px; font-weight: 700; color: #0D1B2A; margin-bottom: 4px; }
+    .article-meta    { font-size: 11px; color: #9E9E9E; margin-bottom: 6px; }
+    .article-summary { font-size: 13px; color: #444; line-height: 1.6; margin-bottom: 8px; }
+    .article-link    { font-size: 12px; color: #1565C0; font-weight: 600; text-decoration: none; }
+ 
+    .no-digest { text-align: center; padding: 60px 20px; color: #9E9E9E; }
+    .no-digest-icon { font-size: 48px; margin-bottom: 12px; }
+ 
+    .running-banner {
+      background: #FFF3E0; color: #E65100;
+      padding: 8px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 700;
+      text-align: center; margin-bottom: 10px;
+    }
+ 
+    .notification {
+      position: fixed; top: 20px; right: 20px; z-index: 1000;
+      background: #1B5E20; color: #A5D6A7;
+      padding: 12px 20px; border-radius: 10px;
+      font-weight: 700; font-size: 14px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+ 
+<!-- Notification -->
+<div class="notification" id="notif"></div>
+ 
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">📰</div>
+    <div>
+      <div class="header-title">News Digest Agent</div>
+      <div class="header-sub">AI · Data Analytics · Business — Daily at 7:00 AM IST</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div style="text-align:right;">
+      <div style="color:#B0BEC5;font-size:11px;">Today</div>
+      <div style="color:#fff;font-size:13px;font-weight:700;">{{ now }}</div>
+    </div>
+    <div class="status-badge" id="status-badge">
+      <div class="status-dot"></div>
+      Agent Active
+    </div>
+  </div>
+</div>
+ 
+<div class="container">
+ 
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Today's Articles</div>
+      <div class="stat-value" id="stat-articles">{{ stats.today_count }}</div>
+      <div class="stat-sub">Fresh news today</div>
+    </div>
+    <div class="stat-card" style="border-top-color:#2E7D32;">
+      <div class="stat-label">Duplicates Removed</div>
+      <div class="stat-value" id="stat-dupes">{{ stats.today_dupes }}</div>
+      <div class="stat-sub" style="color:#1565C0;">3-layer dedup</div>
+    </div>
+    <div class="stat-card" style="border-top-color:#E65100;">
+      <div class="stat-label">RSS Sources</div>
+      <div class="stat-value">{{ stats.total_feeds }}</div>
+      <div class="stat-sub" style="color:#9E9E9E;">All feeds active</div>
+    </div>
+    <div class="stat-card" style="border-top-color:#6A1B9A;">
+      <div class="stat-label">Total Digests</div>
+      <div class="stat-value">{{ stats.total_digests }}</div>
+      <div class="stat-sub" style="color:#9E9E9E;">Saved digests</div>
+    </div>
+  </div>
+ 
+  <!-- Main Grid -->
+  <div class="main-grid">
+ 
+    <!-- Left -->
+    <div>
+ 
+      <!-- Controls -->
+      <div class="card">
+        <div class="card-header">
+          <span>⚡</span>
+          <span class="card-title">Controls</span>
+        </div>
+        <div class="card-body">
+          <div class="running-banner" id="running-banner" style="display:none;">
+            ⏳ Agent is running... please wait
+          </div>
+ 
+          <button class="btn-run" id="run-btn" onclick="runAgent()">
+            ▶ &nbsp; Run Digest Now
+          </button>
+ 
+          <div style="font-size:12px;color:#9E9E9E;margin-bottom:12px;text-align:center;">
+            — or fetch a specific date —
+          </div>
+ 
+          <div class="date-row">
+            <input type="date" class="date-input" id="date-input"
+              value="{{ today }}" max="{{ today }}">
+            <button class="btn-fetch" onclick="fetchDate()">Fetch</button>
+          </div>
+ 
+          <div style="margin-top:16px;">
+            <div style="font-size:12px;color:#9E9E9E;margin-bottom:6px;font-weight:700;">
+              LIVE LOGS
+            </div>
+            <div class="log-box" id="log-box">
+              <span style="color:#607D8B;">Waiting for next run...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Past Digests -->
+      <div class="card">
+        <div class="card-header">
+          <span>📂</span>
+          <span class="card-title">Past Digests</span>
+        </div>
+        <div class="card-body">
+          {% for d in digests %}
+          <div class="digest-item">
+            <div>
+              <div class="digest-date">
+                {{ d.display }}
+                {% if d.is_today %}
+                <span class="badge-today">TODAY</span>
+                {% endif %}
+              </div>
+              <div class="digest-meta">{{ d.count }} articles</div>
+            </div>
+            <button class="btn-open"
+              onclick="window.open('/digest/{{ d.filename }}', '_blank')">
+              Open
+            </button>
+          </div>
+          {% endfor %}
+          {% if not digests %}
+          <div style="text-align:center;color:#9E9E9E;padding:20px;">
+            No digests yet. Click Run Digest Now.
+          </div>
+          {% endif %}
+        </div>
+      </div>
+ 
+      <!-- Feeds -->
+      <div class="card">
+        <div class="card-header">
+          <span>📡</span>
+          <span class="card-title">RSS Feed Sources</span>
+        </div>
+        <div class="card-body">
+          {% for category, urls in feeds.items() %}
+          <div class="feed-cat-label">{{ category }}</div>
+          {% for url in urls %}
+          <div class="feed-url">
+            <div class="feed-dot"></div>
+            {{ url.split('/')[2] }}
+          </div>
+          {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+ 
+    </div>
+ 
+    <!-- Right — Today's Digest -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <span>📰</span>
+          <span class="card-title">Today's Digest — {{ today_display }}</span>
+        </div>
+        <div class="card-body" style="overflow-y:auto;max-height:900px;">
+          {% if today_html %}
+            {{ today_html | safe }}
+          {% else %}
+          <div class="no-digest">
+            <div class="no-digest-icon">📭</div>
+            <div style="font-size:15px;color:#9E9E9E;">
+              No digest for today yet.<br>
+              Click <strong>Run Digest Now</strong> to generate one.
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+ 
+  </div>
+</div>
+ 
+<script>
+  let logInterval = null;
+ 
+  function showNotif(msg, color) {
+    const n = document.getElementById('notif');
+    n.textContent = msg;
+    n.style.background = color || '#1B5E20';
+    n.style.display = 'block';
+    setTimeout(() => n.style.display = 'none', 4000);
+  }
+ 
+  function setRunning(yes) {
+    document.getElementById('run-btn').disabled = yes;
+    document.getElementById('running-banner').style.display = yes ? 'block' : 'none';
+    const badge = document.getElementById('status-badge');
+    badge.style.background = yes ? '#E65100' : '#1B5E20';
+    badge.innerHTML = yes
+      ? '<div class="status-dot" style="background:#FF7043"></div> Running...'
+      : '<div class="status-dot"></div> Agent Active';
+  }
+ 
+  function clearLogs() {
+    document.getElementById('log-box').innerHTML =
+      '<span style="color:#607D8B;">Starting...</span>';
+  }
+ 
+  function updateLogs(logs) {
+    const box = document.getElementById('log-box');
+    box.innerHTML = logs.map(line => {
+      let color = '#607D8B';
+      if (line.includes('✅') || line.includes('sent') || line.includes('saved') || line.includes('complete'))
+        color = '#4CAF50';
+      else if (line.includes('Step') || line.includes('NEWS DIGEST') || line.includes('==='))
+        color = '#FFF176';
+      else if (line.includes('Fetch') || line.includes('Summar') || line.includes('Remov') || line.includes('Savin') || line.includes('email'))
+        color = '#90CAF9';
+      else if (line.includes('❌') || line.includes('Error') || line.includes('Failed'))
+        color = '#EF9A9A';
+      return `<div style="color:${color};margin-bottom:3px;">${line}</div>`;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+ 
+  function startPolling() {
+    if (logInterval) clearInterval(logInterval);
+    logInterval = setInterval(() => {
+      fetch('/logs')
+        .then(r => r.json())
+        .then(data => {
+          updateLogs(data.logs);
+          if (!data.running) {
+            clearInterval(logInterval);
+            setRunning(false);
+            showNotif('✅ Done! Check your inbox.');
+            setTimeout(() => location.reload(), 3000);
+          }
+        });
+    }, 1000);
+  }
+ 
+  function runAgent() {
+    if (document.getElementById('run-btn').disabled) return;
+    setRunning(true);
+    clearLogs();
+    fetch('/run', { method: 'POST' })
+      .then(r => r.json())
+      .then(data => {
+        if (data.status === 'already_running') {
+          showNotif('⚠️ Agent already running.', '#E65100');
+          setRunning(false);
+        } else {
+          startPolling();
+        }
+      });
+  }
+ 
+  function fetchDate() {
+    const date = document.getElementById('date-input').value;
+    if (!date) { showNotif('⚠️ Please select a date.', '#E65100'); return; }
+    if (document.getElementById('run-btn').disabled) return;
+    setRunning(true);
+    clearLogs();
+    fetch('/run-date', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: date })
+    })
+    .then(r => r.json())
+    .then(() => startPolling());
+  }
+</script>
+ 
+</body>
+</html>

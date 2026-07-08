@@ -1,0 +1,9 @@
+flask
+feedparser
+pyyaml
+groq
+schedule
+python-dateutil
+thefuzz
+reportlab
+ 
